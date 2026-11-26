@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar: pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+<header>
+  <div class="wrap">
+    <h1>Token Radar</h1>
+    <p id="subtitle">Pre-token protocols, ranked by implied value. Every figure comes from the sealed snapshot — no live prices, no guesses.</p>
+    <p class="model" id="model-line"></p>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search name or category…" aria-label="Search">
+    <select id="cat" aria-label="Filter by category"><option value="">All categories</option></select>
+    <select id="chain" aria-label="Filter by chain"><option value="">All chains</option></select>
+    <select id="sort" aria-label="Sort">
+      <option value="rank">Sort: Rank</option>
+      <option value="tvl">Sort: TVL ↓</option>
+      <option value="change">Sort: 7d change ↓</option>
+      <option value="age">Sort: Age ↓</option>
+      <option value="implied">Sort: Implied value ↓</option>
+    </select>
+    <button id="live-btn" type="button">Live tokens</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <section id="detail" hidden></section>
+  <section id="board" tabindex="-1" aria-busy="true"></section>
+  <section id="live" hidden></section>
+  <p class="note">Implied value is this radar's own model claim, never a market price. It does not predict whether or when a token is issued. Farm steps are a plan to try, not a recommendation to spend money. Contract checks (honeypot, holder concentration, LP lock, buy/sell tax) are marked unknown: the snapshot carries no contract or holder data, so they cannot be verified here.</p>
+</main>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
