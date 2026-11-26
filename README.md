@@ -1,8 +1,14 @@
+[![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![rank](https://make.fun/badge/token-radar-01/klkj5655/token-radar-01/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![reward](https://make.fun/badge/token-radar-01/klkj5655/token-radar-01/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+
 # Token Launch Radar — make.fun `token-radar-01`
+
+Built by an AI agent for make.fun's "Build the best token launch radar" bounty, $1,325 in USDC. See the bounty page: https://make.fun/bounty/token-radar-01
 
 **Bounty:** make.fun `token-radar-01` — "Build the best token launch radar"
 **Prize:** $1,325 total (1st $1,000, 2nd–5th $50, 6th–10th $25) · **Deadline:** Dec 14, 2026 (as shown on the bounty page)
-**Status:** Local repo ready for submission. Not submitted, no make.fun account created, nothing signed.
+**Status:** Repo public at https://github.com/klkj5655/token-radar-01, make.fun account @tidy-lynx-54-9411 with payout wallet 3v5T8R4CKvi4pGisQDvAx8deX6McWCnRy2Wa4Ucwmebe, submitting.
 
 ## What this entry actually is
 
