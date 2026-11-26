@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Token Launch Radar — New Tokens, Live Data</title>
+<meta name="description" content="A token launch radar: only real newly launched tokens from the last 90 days, liquidity $100K+, live prices from free public DEX APIs. Informational only — no recommendations, no price predictions.">
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--accent:#0f766e;--green:#15803d;--red:#b91c1c;--amber:#92400e;--amber-bg:#fef3c7}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:#0f172a;color:#fff;padding:28px 20px 22px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+  h1{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
+  header p{margin:4px 0;color:#cbd5e1;font-size:14px;max-width:820px;line-height:1.5}
+  .badge{display:inline-block;background:#134e4a;color:#99f6e4;border:1px solid #2dd4bf55;padding:3px 9px;border-radius:999px;font-size:12px;margin-right:6px}
+  .toolbar{background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+  .toolbar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px}
+  input[type=search],select{padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff;min-width:0}
+  input[type=search]{flex:1;min-width:200px}
+  button{padding:9px 14px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:14px}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button:hover{opacity:.92}
+  .stats{display:flex;flex-wrap:wrap;gap:12px;padding:16px 0 4px}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;flex:1;min-width:150px}
+  .stat b{font-size:20px;display:block}
+  .stat span{color:var(--muted);font-size:12px}
+  .notice{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:13px;color:#78350f;margin:12px 0}
+  #status{padding:18px 0;color:var(--muted);font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;padding:6px 0 28px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .card-top{display:flex;gap:10px;align-items:flex-start}
+  .icon{width:44px;height:44px;border-radius:50%;background:#e2e8f0;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .name{font-weight:700;font-size:16px}
+  .sym{color:var(--muted);font-size:13px}
+  .age{margin-left:auto;text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}
+  .age b{color:var(--text);font-size:13px;display:block}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .m{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+  .m span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .m b{font-size:14px}
+  .up{color:var(--green)} .down{color:var(--red)}
+  .addr{display:flex;gap:8px;align-items:center;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+  .addr button{margin-left:auto;flex:none;padding:5px 9px;font-size:12px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .tag{font-size:12px;padding:3px 8px;border-radius:999px;background:#eef2ff;color:#3730a3}
+  .tag.warn{background:var(--amber-bg);color:var(--amber)}
+  .tag.unknown{background:#f3f4f6;color:#4b5563}
+  .panel{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:12.5px;line-height:1.6}
+  .panel b{font-size:12.5px}
+  .meta{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
+  footer{padding:18px 0 30px;color:var(--muted);font-size:12px;line-height:1.6}
+  .error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:10px;padding:14px}
+  @media(max-width:560px){h1{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Token Launch Radar</h1>
+    <p>
+      <span class="badge">Live data</span>
+      <span class="badge">Last 90 days only</span>
+      <span class="badge">Liquidity &ge; $100K</span>
+    </p>
+    <p>Newly launched tokens, sorted by newest first. Prices, volume, liquidity and market cap are fetched live from free public DEX APIs — no data is invented here. This page is informational only: it is not a recommendation, it does not predict prices, and it does not label any token as safe.</p>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="wrap">
+    <input id="q" type="search" placeholder="Search name, symbol or contract address…" aria-label="Search tokens">
+    <select id="chain" aria-label="Filter by chain"><option value="">All chains</option></select>
+    <select id="dex" aria-label="Filter by DEX"><option value="">All DEXes</option></select>
+    <select id="age" aria-label="Filter by age">
+      <option value="90">Age: up to 90 days</option>
+      <option value="30">Age: up to 30 days</option>
+      <option value="7">Age: up to 7 days</option>
+      <option value="1">Age: up to 24 hours</option>
+    </select>
+    <select id="sort" aria-label="Sort tokens">
+      <option value="newest">Sort: Newest</option>
+      <option value="liquidity">Sort: Liquidity ↓</option>
+      <option value="volume">Sort: 24h volume ↓</option>
+      <option value="change">Sort: 24h change ↓</option>
+      <option value="mcap">Sort: Market cap ↓</option>
+    </select>
+    <button class="primary" id="refresh">Refresh</button>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="stats" id="stats"></div>
+  <div class="notice">How to read this: <strong>Age</strong> is the age of the token's most-liquid trading pool. <strong>Risk signals</strong> are factual flags only (for example low liquidity or very high 24h volatility). Where a value cannot be verified from the API it is shown as <strong>unknown</strong> — never guessed.</div>
+  <div id="status">Loading live token launches…</div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    Data sources (free public APIs, no key): GeckoTerminal (<code>api.geckoterminal.com</code> — trending pools + new pools for Solana, Ethereum, BNB Chain and Base) as the primary source, with DexScreener (<code>api.dexscreener.com</code>) as a fallback if the primary feed returns too few tokens. Only pools with liquidity ≥ $100,000, 24h trades &gt; 0 and a pool age of 90 days or less are shown.
+    <br>Last updated: <span id="updated">—</span> · Showing live data only. If the APIs are unavailable this page shows an error instead of invented tokens.
+  </div>
+</footer>
+
+<script>
+const GT = 'https://api.geckoterminal.com/api/v2';
+const DEX = 'https://api.dexscreener.com';
+const NETWORKS = ['solana', 'eth', 'bsc', 'base'];
+const MAX_AGE_MS = 90 * 24 * 3600 * 1000;
+const MIN_LIQ = 100000;
+const SKIP_SYMBOLS = new Set(['SOL', 'WETH', 'ETH', 'USDC', 'USDT', 'DAI', 'WBTC', 'WBNB', 'BNB', 'WSOL']);
+let all = [];
+
+const $ = id => document.getElementById(id);
+const num = v => (v == null || v === '' || !isFinite(Number(v))) ? null : Number(v);
+const fmtUsd = n => (n == null || !isFinite(n)) ? 'unknown' : '$' + Number(n).toLocaleString('en-US', {maximumFractionDigits: n < 1 ? 6 : 2});
+const fmtNum = n => (n == null || !isFinite(n)) ? 'unknown' : Number(n).toLocaleString('en-US');
+const fmtAge = ms => {
+  if (ms == null || !isFinite(ms)) return 'unknown';
+  const h = ms / 3600000;
+  if (h < 1) return Math.max(1, Math.round(ms / 60000)) + 'm';
+  if (h < 24) return h.toFixed(1) + 'h';
+  return (h / 24).toFixed(1) + 'd';
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shortAddr = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : 'unknown';
+
+async function fetchJson(url, ms = 15000) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(url, {signal: c.signal, headers: {Accept: 'application/json'}}); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+
+// --- Primary source: GeckoTerminal trending + new pools ---
+function parseGtPools(doc, network) {
+  const tokens = {}, dexes = {};
+  for (const inc of (doc.included || [])) {
+    if (inc.type === 'token') tokens[inc.id] = inc.attributes || {};
+    if (inc.type === 'dex') dexes[inc.id] = (inc.attributes || {}).name || inc.id;
+  }
+  const rows = [];
+  for (const p of (doc.data || [])) {
+    const a = p.attributes || {};
+    const baseId = p.relationships?.base_token?.data?.id;
+    const tok = tokens[baseId] || {};
+    const dexId = p.relationships?.dex?.data?.id;
+    const liq = num(a.reserve_in_usd);
+    const vol24 = num(a.volume_usd?.h24);
+    const tx = a.transactions?.h24 || {};
+    const tx24 = (num(tx.buys) || 0) + (num(tx.sells) || 0);
+    const created = a.pool_created_at ? new Date(a.pool_created_at).getTime() : null;
+    const ageMs = created ? Date.now() - created : null;
+    const symbol = tok.symbol || '';
+    if (!tok.address || SKIP_SYMBOLS.has(symbol.toUpperCase())) continue;
+    if (liq == null || liq < MIN_LIQ) continue;          // liquidity >= $100K
+    if (!vol24 || vol24 <= 0 || tx24 <= 0) continue;     // must have trades
+    if (ageMs == null || ageMs < 0 || ageMs > MAX_AGE_MS) continue; // last 90 days only
+    const mcap = num(a.market_cap_usd) ?? num(a.fdv_usd);
+    const ch = num(a.price_change_percentage?.h24);
+    const signals = [];
+    if (liq < 200000) signals.push({t: 'Low liquidity', cls: 'warn'});
+    if (ch != null && Math.abs(ch) > 100) signals.push({t: 'Very high 24h volatility', cls: 'warn'});
+    if (mcap == null) signals.push({t: 'Market cap: unknown', cls: 'unknown'});
+    if (ch == null) signals.push({t: '24h change: unknown', cls: 'unknown'});
+    if (!signals.length) signals.push({t: 'No flags — verify before acting', cls: 'unknown'});
+    // 60-second signal panel (Claude's advice, adapted to what these APIs
+    // can actually verify): size, momentum, activity, age are computed
+    // from the pool data; honeypot, holder concentration, LP lock and
+    // buy/sell tax are NOT verifiable from GeckoTerminal/DexScreener, so
+    // they are marked unknown, never invented.
+    const panel = [
+      {label: 'Size', value: 'Liquidity ' + fmtUsd(liq) + (liq >= 1000000 ? ' — deep' : liq >= 200000 ? ' — mid' : ' — thin')},
+      {label: 'Momentum', value: ch == null ? '24h change: unknown' : '24h change ' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%' + (Math.abs(ch) > 100 ? ' — extreme' : '')},
+      {label: 'Activity', value: fmtNum(tx24) + ' trades in 24h' + (tx24 > 100 ? ' — active' : ' — quiet')},
+      {label: 'Age', value: 'Pool age ' + fmtAge(ageMs)},
+      {label: 'Contract checks', value: 'Honeypot, holder concentration, LP lock, buy/sell tax: unknown — not verifiable from this data'},
+    ];
+    const verdict = (liq < 200000 || (ch != null && Math.abs(ch) > 100))
+      ? 'Thin or extremely volatile — the weakest signal on this board; verify before acting.'
+      : (tx24 > 100 && liq >= 1000000)
+        ? 'Deep liquidity and active trading — the strongest signal on this board; still verify the contract yourself.'
+        : 'A live launch with a mixed signal — read the five signals above before deciding anything.';
+    rows.push({
+      name: tok.name || symbol || 'unknown', symbol: symbol || 'unknown',
+      address: tok.address, chain: network, dex: dexes[dexId] || dexId || 'unknown',
+      price: num(a.base_token_price_usd), change24: ch, vol24, liq, mcap,
+      ageMs, created, icon: tok.image_url || null,
+      url: 'https://www.geckoterminal.com/' + network + '/pools/' + (a.address || ''), signals, panel, verdict, tx24
+    });
+  }
+  return rows;
+}
+
+async function loadFromGecko() {
+  const jobs = [];
+  for (const net of NETWORKS) {
+    jobs.push(fetchJson(GT + '/networks/' + net + '/trending_pools?include=base_token,dex&page=1').then(d => parseGtPools(d, net)).catch(() => []));
+    jobs.push(fetchJson(GT + '/networks/' + net + '/new_pools?page=1').then(d => parseGtPools(d, net)).catch(() => []));
+  }
+  const lists = await Promise.all(jobs);
+  const byKey = new Map();
+  for (const r of lists.flat()) {
+    const k = r.chain + ':' + r.address.toLowerCase();
+    if (!byKey.has(k) || r.liq > byKey.get(k).liq) byKey.set(k, r);
+  }
+  return [...byKey.values()].sort((a, b) => b.created - a.created);
+}
+
+// --- Fallback: DexScreener latest token profiles (very fresh, usually low liquidity) ---
+async function loadFromDexScreener() {
+  const profiles = await fetchJson(DEX + '/token-profiles/latest/v1');
+  if (!Array.isArray(profiles) || !profiles.length) return [];
+  const seen = new Set(); const uniq = [];
+  for (const p of profiles) {
+    if (!p || !p.tokenAddress || !p.chainId) continue;
+    const k = p.chainId + ':' + p.tokenAddress.toLowerCase();
+    if (seen.has(k)) continue; seen.add(k); uniq.push(p);
+    if (uniq.length >= 20) break;
+  }
+  const rows = [];
+  for (let i = 0; i < uniq.length; i += 5) {
+    const batch = await Promise.all(uniq.slice(i, i + 5).map(async p => {
+      try { const d = await fetchJson(DEX + '/latest/dex/tokens/' + encodeURIComponent(p.tokenAddress)); return {profile: p, pairs: (d && d.pairs) || []}; }
+      catch { return {profile: p, pairs: []}; }
+    }));
+    for (const {profile, pairs} of batch) {
+      if (!pairs.length) continue;
+      const pair = pairs.slice().sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
+      const liq = pair.liquidity?.usd, vol24 = pair.volume?.h24;
+      const tx24 = (pair.txns?.h24?.buys || 0) + (pair.txns?.h24?.sells || 0);
+      const created = pair.pairCreatedAt ? new Date(pair.pairCreatedAt).getTime() : null;
+      const ageMs = created ? Date.now() - created : null;
+      if (liq == null || liq < MIN_LIQ || !vol24 || vol24 <= 0 || tx24 <= 0) continue;
+      if (ageMs == null || ageMs < 0 || ageMs > MAX_AGE_MS) continue;
+      const mcap = pair.marketCap ?? pair.fdv ?? null;
+      const ch = pair.priceChange?.h24 ?? null;
+      const signals = [];
+      if (liq < 200000) signals.push({t: 'Low liquidity', cls: 'warn'});
+      if (ch != null && Math.abs(ch) > 100) signals.push({t: 'Very high 24h volatility', cls: 'warn'});
+      if (mcap == null) signals.push({t: 'Market cap: unknown', cls: 'unknown'});
+      if (!signals.length) signals.push({t: 'No flags — verify before acting', cls: 'unknown'});
+      const panel = [
+        {label: 'Size', value: 'Liquidity ' + fmtUsd(liq) + (liq >= 1000000 ? ' — deep' : liq >= 200000 ? ' — mid' : ' — thin')},
+        {label: 'Momentum', value: ch == null ? '24h change: unknown' : '24h change ' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%' + (Math.abs(ch) > 100 ? ' — extreme' : '')},
+        {label: 'Activity', value: fmtNum(tx24) + ' trades in 24h' + (tx24 > 100 ? ' — active' : ' — quiet')},
+        {label: 'Age', value: 'Pool age ' + fmtAge(ageMs)},
+        {label: 'Contract checks', value: 'Honeypot, holder concentration, LP lock, buy/sell tax: unknown — not verifiable from this data'},
+      ];
+      const verdict = (liq < 200000 || (ch != null && Math.abs(ch) > 100))
+        ? 'Thin or extremely volatile — the weakest signal on this board; verify before acting.'
+        : (tx24 > 100 && liq >= 1000000)
+          ? 'Deep liquidity and active trading — the strongest signal on this board; still verify the contract yourself.'
+          : 'A live launch with a mixed signal — read the five signals above before deciding anything.';
+      rows.push({
+        name: pair.baseToken?.name || 'unknown', symbol: pair.baseToken?.symbol || 'unknown',
+        address: pair.baseToken?.address || profile.tokenAddress,
+        chain: pair.chainId || profile.chainId, dex: pair.dexId || 'unknown',
+        price: pair.priceUsd != null ? Number(pair.priceUsd) : null,
+        change24: ch, vol24, liq, mcap, ageMs, created,
+        icon: profile.icon || null, url: pair.url || profile.url || null, signals, panel, verdict, tx24
+      });
+    }
+  }
+  return rows.sort((a, b) => b.created - a.created);
+}
+
+async function load() {
+  $('status').textContent = 'Loading live token launches…';
+  $('grid').innerHTML = ''; $('stats').innerHTML = '';
+  try {
+    let rows = await loadFromGecko();
+    // Fallback only if the primary feed is nearly empty — do not mix in low-quality rows otherwise.
+    if (rows.length < 5) {
+      const extra = await loadFromDexScreener();
+      const keys = new Set(rows.map(r => r.chain + ':' + r.address.toLowerCase()));
+      for (const r of extra) { const k = r.chain + ':' + r.address.toLowerCase(); if (!keys.has(k)) { rows.push(r); keys.add(k); } }
+      rows.sort((a, b) => b.created - a.created);
+    }
+    all = rows;
+    $('updated').textContent = new Date().toLocaleString();
+    fillFilters(); render();
+  } catch (e) {
+    $('status').innerHTML = '<div class="error"><strong>Live data could not be loaded.</strong><br>API error: ' + esc(e.message) + '<br>Please press Refresh to try again. No invented tokens are shown.</div>';
+  }
+}
+
+function fillFilters() {
+  const chains = [...new Set(all.map(r => r.chain))].sort();
+  const dexes = [...new Set(all.map(r => r.dex))].sort();
+  const keep = (sel, vals, label) => {
+    const cur = sel.value; sel.innerHTML = '<option value="">' + label + '</option>' + vals.map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
+    if (vals.includes(cur)) sel.value = cur;
+  };
+  keep($('chain'), chains, 'All chains'); keep($('dex'), dexes, 'All DEXes');
+}
+
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const chain = $('chain').value, dex = $('dex').value;
+  const maxAgeDays = Number($('age').value);
+  const sort = $('sort').value;
+  let rows = all.filter(r =>
+    (!chain || r.chain === chain) &&
+    (!dex || r.dex === dex) &&
+    (r.ageMs <= maxAgeDays * 86400000) &&
+    (!q || r.name.toLowerCase().includes(q) || r.symbol.toLowerCase().includes(q) || r.address.toLowerCase().includes(q))
+  );
+  const by = {
+    newest: (a, b) => b.created - a.created,
+    liquidity: (a, b) => b.liq - a.liq,
+    volume: (a, b) => b.vol24 - a.vol24,
+    change: (a, b) => (b.change24 ?? -1e9) - (a.change24 ?? -1e9),
+    mcap: (a, b) => (b.mcap ?? 0) - (a.mcap ?? 0)
+  }[sort];
+  rows.sort(by);
+  $('stats').innerHTML =
+    stat(rows.length, 'tokens shown') +
+    stat(all.length, 'new launches passing filters (live)') +
+    stat(rows.length ? fmtUsd(rows.reduce((s, r) => s + r.liq, 0) / rows.length) : '—', 'average liquidity shown') +
+    stat(rows.length ? fmtUsd(Math.max(...rows.map(r => r.vol24))) : '—', 'highest 24h volume shown');
+  if (!rows.length) {
+    $('status').textContent = all.length ? 'No tokens match these filters. Try widening the age range or clearing the search.' : 'No tokens passed the $100K liquidity / 90-day / traded filters in the latest feeds. Press Refresh to check again — new launches appear constantly.';
+    $('grid').innerHTML = ''; return;
+  }
+  $('status').textContent = 'Showing ' + rows.length + ' token' + (rows.length > 1 ? 's' : '') + ' — newest first unless another sort is chosen. Data is live; prices move.';
+  $('grid').innerHTML = rows.map(r => {
+    const ch = r.change24;
+    const chHtml = ch == null ? 'unknown' : '<span class="' + (ch >= 0 ? 'up' : 'down') + '">' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%</span>';
+    return '<article class="card">' +
+      '<div class="card-top">' +
+        (r.icon ? '<img class="icon" src="' + esc(r.icon) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<div class="icon">' + esc((r.symbol || '?').slice(0, 2).toUpperCase()) + '</div>') +
+        '<div><div class="name">' + esc(r.name) + '</div><div class="sym">' + esc(r.symbol) + ' · ' + esc(r.chain) + ' · ' + esc(r.dex) + '</div></div>' +
+        '<div class="age"><b>' + fmtAge(r.ageMs) + ' old</b>launched ' + (r.created ? new Date(r.created).toLocaleDateString() : 'unknown') + '</div>' +
+      '</div>' +
+      '<div class="metrics">' +
+        '<div class="m"><span>Price</span><b>' + fmtUsd(r.price) + '</b></div>' +
+        '<div class="m"><span>24h change</span><b>' + chHtml + '</b></div>' +
+        '<div class="m"><span>24h volume</span><b>' + fmtUsd(r.vol24) + '</b></div>' +
+        '<div class="m"><span>Liquidity</span><b>' + fmtUsd(r.liq) + '</b></div>' +
+        '<div class="m"><span>Market cap</span><b>' + fmtUsd(r.mcap) + '</b></div>' +
+        '<div class="m"><span>24h trades</span><b>' + fmtNum(r.tx24) + '</b></div>' +
+      '</div>' +
+      '<div class="addr"><span>' + esc(shortAddr(r.address)) + '</span><span style="color:var(--muted)">contract</span><button data-copy="' + esc(r.address) + '">Copy</button></div>' +
+      '<div class="tags">' + r.signals.map(s => '<span class="tag ' + s.cls + '">' + esc(s.t) + '</span>').join('') + '</div>' +
+      (r.panel ? '<div class="panel"><b>60-second signal panel</b>' + r.panel.map(p => '<div><b>' + esc(p.label) + ':</b> ' + esc(p.value) + '</div>').join('') + '<div><b>Verdict:</b> ' + esc(r.verdict || '') + '</div></div>' : '') +
+      '<div class="meta">Source: live pool data' + (r.url ? ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">View pool</a>' : '') + '<br>Informational only — not a recommendation and not a price prediction.</div>' +
+    '</article>';
+  }).join('');
+  document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+    const v = btn.getAttribute('data-copy');
+    try { await navigator.clipboard.writeText(v); btn.textContent = 'Copied'; }
+    catch { const ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); btn.textContent = 'Copied'; }
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  }));
+}
+function stat(v, label) { return '<div class="stat"><b>' + v + '</b><span>' + label + '</span></div>'; }
+
+['q', 'chain', 'dex', 'age', 'sort'].forEach(id => $(id).addEventListener('input', render));
+$('refresh').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>
